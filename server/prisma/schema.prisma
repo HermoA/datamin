@@ -1,0 +1,241 @@
+// Prisma Schema — Sistema de Liquidaciones Mineras
+// Base de datos: PostgreSQL
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─────────────────────────────────────────────
+// USUARIOS
+// ─────────────────────────────────────────────
+
+model Usuario {
+  id           String   @id @default(uuid())
+  nombre       String
+  email        String   @unique
+  passwordHash String   @map("password_hash")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  membresias EmpresaUsuario[]
+
+  @@map("usuarios")
+}
+
+// ─────────────────────────────────────────────
+// EMPRESAS
+// ─────────────────────────────────────────────
+
+model Empresa {
+  id        String   @id @default(uuid())
+  nombre    String
+  nit       String?
+  direccion String?
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  miembros EmpresaUsuario[]
+  lotes    Lote[]
+  invitaciones Invitacion[]
+
+  @@map("empresas")
+}
+
+// ─────────────────────────────────────────────
+// EMPRESA x USUARIO (membresía + rol)
+// ─────────────────────────────────────────────
+
+model EmpresaUsuario {
+  id            String     @id @default(uuid())
+  empresaId     String     @map("empresa_id")
+  usuarioId     String     @map("usuario_id")
+  rol           RolEmpresa
+  esPropietario Boolean    @default(false) @map("es_propietario")
+  createdAt     DateTime   @default(now()) @map("created_at")
+
+  empresa Empresa @relation(fields: [empresaId], references: [id], onDelete: Cascade)
+  usuario Usuario @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+
+  @@unique([empresaId, usuarioId])
+  @@map("empresa_usuarios")
+}
+
+enum RolEmpresa {
+  PROPIETARIO
+  ADMIN
+  CONTADOR
+  OPERADOR
+  VISOR
+
+  @@map("rol_empresa")
+}
+
+// ─────────────────────────────────────────────
+// COOPERATIVAS — catálogo global
+// Sin empresa_id. Se usan en cualquier liquidación.
+// ─────────────────────────────────────────────
+
+model Cooperativa {
+  id        String   @id @default(uuid())
+  nombre    String
+  codigo    String?  @unique
+  contacto  String?
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  cargas Carga[]
+
+  @@map("cooperativas")
+}
+
+// ─────────────────────────────────────────────
+// LOTES
+// ─────────────────────────────────────────────
+
+model Lote {
+  id          String     @id @default(uuid())
+  empresaId   String     @map("empresa_id")
+  codigo      String
+  descripcion String?
+  fechaInicio DateTime?  @map("fecha_inicio") @db.Date
+  fechaFin    DateTime?  @map("fecha_fin")    @db.Date
+  estado      EstadoLote @default(ABIERTO)
+  createdAt   DateTime   @default(now()) @map("created_at")
+  updatedAt   DateTime   @updatedAt @map("updated_at")
+
+  empresa Empresa @relation(fields: [empresaId], references: [id], onDelete: Cascade)
+  cargas  Carga[]
+
+  @@unique([empresaId, codigo])
+  @@map("lotes")
+}
+
+enum EstadoLote {
+  ABIERTO
+  CERRADO
+  LIQUIDADO
+
+  @@map("estado_lote")
+}
+
+// ─────────────────────────────────────────────
+// CARGAS
+// ─────────────────────────────────────────────
+
+model Carga {
+  id               String    @id @default(uuid())
+  loteId           String    @map("lote_id")
+  cooperativaId    String?   @map("cooperativa_id")   // referencia al catálogo global
+  numeroCarga      Int       @map("numero_carga")
+  numeroBoleta     String?   @map("numero_boleta")
+  nombreProveedor  String?   @map("nombre_proveedor")
+  fechaCompra      DateTime? @map("fecha_compra")      @db.Date
+  fechaLiquidacion DateTime? @map("fecha_liquidacion") @db.Date
+  tipoMineral      String    @map("tipo_mineral")
+
+  pesoBrutoKg Decimal @map("peso_bruto_kg") @db.Decimal(12, 3)
+  humedadPct  Decimal @map("humedad_pct")   @db.Decimal(6, 4)
+  pesoNetoKg  Decimal @map("peso_neto_kg")  @db.Decimal(12, 3)
+  tipoCambio  Decimal @map("tipo_cambio")   @db.Decimal(8, 4)
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  lote        Lote         @relation(fields: [loteId], references: [id], onDelete: Cascade)
+  cooperativa Cooperativa? @relation(fields: [cooperativaId], references: [id])
+  liquidacion Liquidacion?
+
+  @@map("cargas")
+}
+
+// ─────────────────────────────────────────────
+// LIQUIDACIONES
+// ─────────────────────────────────────────────
+
+model Liquidacion {
+  id      String @id @default(uuid())
+  cargaId String @unique @map("carga_id")
+
+  leyZnPct Decimal @default(0) @map("ley_zn_pct") @db.Decimal(8, 4)
+  cotZn    Decimal @default(0) @map("cot_zn")     @db.Decimal(10, 4)
+  precioZn Decimal @default(0) @map("precio_zn")  @db.Decimal(12, 4)
+
+  leyAgPct Decimal @default(0) @map("ley_ag_pct") @db.Decimal(8, 4)
+  cotAg    Decimal @default(0) @map("cot_ag")     @db.Decimal(10, 4)
+  precioAg Decimal @default(0) @map("precio_ag")  @db.Decimal(12, 4)
+
+  leyPbPct Decimal @default(0) @map("ley_pb_pct") @db.Decimal(8, 4)
+  cotPb    Decimal @default(0) @map("cot_pb")     @db.Decimal(10, 4)
+  precioPb Decimal @default(0) @map("precio_pb")  @db.Decimal(12, 4)
+
+  transporte Decimal @default(0) @db.Decimal(10, 4)
+
+  precioTmTotal      Decimal @map("precio_tm_total")      @db.Decimal(12, 4)
+  importeTotalBs     Decimal @map("importe_total_bs")     @db.Decimal(14, 4)
+  totalRetencionesBs Decimal @map("total_retenciones_bs") @db.Decimal(14, 4)
+  importeParcialBs   Decimal @map("importe_parcial_bs")   @db.Decimal(14, 2)
+  anticiposBs        Decimal @default(0) @map("anticipos_bs") @db.Decimal(14, 2)
+  liquidoPagableBs   Decimal @map("liquido_pagable_bs")   @db.Decimal(14, 2)
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  carga       Carga       @relation(fields: [cargaId], references: [id], onDelete: Cascade)
+  retenciones Retencion[]
+
+  @@map("liquidaciones")
+}
+
+// ─────────────────────────────────────────────
+// RETENCIONES
+// ─────────────────────────────────────────────
+
+model Retencion {
+  id            String        @id @default(uuid())
+  liquidacionId String        @map("liquidacion_id")
+  tipo          TipoRetencion
+  porcentaje    Decimal       @db.Decimal(6, 4)
+  montoBs       Decimal       @map("monto_bs") @db.Decimal(14, 4)
+
+  liquidacion Liquidacion @relation(fields: [liquidacionId], references: [id], onDelete: Cascade)
+
+  @@map("retenciones")
+}
+
+enum TipoRetencion {
+  CNS
+  COMIBOL
+  COOPERATIVA
+  FEDECOMIN
+  FENCOMIN
+  SIP
+  REGALIA_MINERA
+  OTRO
+
+  @@map("tipo_retencion")
+}
+
+// ─────────────────────────────────────────────
+// INVITACIONES (código para unirse a empresa)
+// ─────────────────────────────────────────────
+
+model Invitacion {
+  id          String     @id @default(uuid())
+  empresaId   String     @map("empresa_id")
+  creadoPor   String     @map("creado_por")        // usuario_id del admin que la generó
+  codigo      String     @unique                    // código corto que se comparte
+  rol         RolEmpresa                            // rol que tendrá el usuario al unirse
+  usado       Boolean    @default(false)
+  usadoPor    String?    @map("usado_por")          // usuario_id que la usó
+  expiresAt   DateTime   @map("expires_at")         // NOW() + 48h
+  createdAt   DateTime   @default(now()) @map("created_at")
+
+  empresa Empresa @relation(fields: [empresaId], references: [id], onDelete: Cascade)
+
+  @@map("invitaciones")
+}

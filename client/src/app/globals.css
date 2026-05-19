@@ -1,0 +1,99 @@
+@import "tailwindcss";
+
+:root {
+  --bg-main:       #111111;
+  --bg-card:       #0D2E1B;
+  --bg-topbar:     #0F3D2E;
+  --bg-sidebar:    #0D2E1B;
+  --accent:        #1F6B4F;
+  --accent-light:  #a8d5c2;
+  --accent-hover:  #186045;
+  --border:        rgba(31, 107, 79, 0.2);
+  --border-soft:   rgba(31, 107, 79, 0.08);
+  --text-primary:  #e8e6e0;
+  --text-secondary:#9a9891;
+  --text-muted:    rgba(255, 255, 255, 0.3);
+  --pill-open-bg:  rgba(31, 107, 79, 0.2);
+  --pill-open-txt: #a8d5c2;
+  --pill-liq-bg:   rgba(15, 61, 46, 0.8);
+  --pill-liq-txt:  #1F6B4F;
+  --pill-pend-bg:  rgba(186, 117, 23, 0.15);
+  --pill-pend-txt: #EF9F27;
+  --danger:        #E24B4A;
+  --danger-bg:     rgba(226, 75, 74, 0.12);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body {
+  height: 100%;
+  background: var(--bg-main);
+  color: var(--text-primary);
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ── Scrollbar ── */
+::-webkit-scrollbar       { width: 4px; height: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--accent); border-radius: 2px; }
+
+/* ── Inputs y selects globales ── */
+input, select, textarea {
+  background: rgba(255,255,255,0.04);
+  border: 0.5px solid var(--border);
+  border-radius: 8px;
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 13px;
+  padding: 9px 12px;
+  outline: none;
+  width: 100%;
+  transition: border-color 0.15s;
+}
+
+input:focus, select:focus, textarea:focus {
+  border-color: var(--accent);
+}
+
+input::placeholder, textarea::placeholder {
+  color: var(--text-muted);
+}
+
+select option {
+  background: #0D2E1B;
+  color: var(--text-primary);
+}
+
+/* ── Tabla global ── */
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+th {
+  padding: 9px 16px;
+  text-align: left;
+  color: var(--text-muted);
+  font-weight: 500;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  border-bottom: 0.5px solid var(--border);
+}
+
+td {
+  padding: 10px 16px;
+  color: var(--text-secondary);
+  border-bottom: 0.5px solid var(--border-soft);
+}
+
+tr:last-child td { border-bottom: none; }
+tr:hover td { background: rgba(31,107,79,0.04); }
